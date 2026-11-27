@@ -944,3 +944,7 @@ body {
 .fxInput {
   width: 90px;
 }
+
+.pwCard {
+  max-width: 420px;
+}

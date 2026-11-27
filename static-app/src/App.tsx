@@ -25,6 +25,7 @@ import {
 import { bondTickers, noLivePriceTickers } from './analytics';
 import { fetchCCL, latestValue } from './benchmarks';
 import { Auth } from './Auth';
+import { ChangePassword } from './ChangePassword';
 import { ChartsTop, ChartsBottom } from './Charts';
 import { Movimientos } from './Movimientos';
 import { Analisis } from './Analisis';
@@ -86,6 +87,8 @@ function sampleTransactions(): ParsedTransaction[] {
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  // null = closed; 'recovery' = opened from the reset-password email link.
+  const [pwModal, setPwModal] = useState<'change' | 'recovery' | null>(null);
 
   const [transactions, setTransactions] = useState<ParsedTransaction[]>([]);
   const [prices, setPrices] = useState<Record<string, bigint>>({});
@@ -133,7 +136,10 @@ export function App() {
       .then(({ data }) => setSession(data.session))
       .catch(() => {})
       .finally(() => setAuthReady(true));
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      setSession(s);
+      if (event === 'PASSWORD_RECOVERY') setPwModal('recovery');
+    });
     return () => sub.subscription.unsubscribe();
   }, []);
 
@@ -491,6 +497,13 @@ export function App() {
   return (
     <div className="app">
       {showTutorial && <Tutorial onClose={() => setShowTutorial(false)} />}
+      {pwModal && (
+        <ChangePassword
+          email={session.user.email ?? ''}
+          mode={pwModal}
+          onClose={() => setPwModal(null)}
+        />
+      )}
       {mapper && (
         <ColumnMapper
           grid={mapper.grid}
@@ -507,6 +520,9 @@ export function App() {
               ❓ Cómo funciona
             </button>
             <span className="userEmail">{session.user.email}</span>
+            <button className="ghostBtn" onClick={() => setPwModal('change')}>
+              🔑 Contraseña
+            </button>
             <button className="ghostBtn" onClick={handleLogout}>
               Salir
             </button>
